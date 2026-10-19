@@ -283,33 +283,34 @@ The recommendation gets an unfair clarity advantage. The user cannot compare cri
 
 ### Rewrite
 
-Use the same tasks, direction, and labels in both option descriptions.
+Use the same tasks, direction, and labels in both option descriptions. Put each fenced Mermaid block inside the option's JSON `description` string, with escaped newlines and quotes.
 
-Option: `Parallel research (recommended)`
-
-Result: API and test research run together before implementation. This shortens the critical path, but implementation must wait for both results.
-
-```mermaid
-flowchart LR
-  API[API research] --> Build[Implementation]
-  Tests[Test research] --> Build
-  Build --> Review
-```
-
-Option: `Sequential research`
-
-Result: Test research waits for API research before implementation. Coordination is simpler, but the second investigation cannot start early.
-
-```mermaid
-flowchart LR
-  API[API research] --> Tests[Test research]
-  Tests --> Build[Implementation]
-  Build --> Review
+```json
+{
+  "questions": [
+    {
+      "id": "research-order",
+      "label": "6. Research order",
+      "question": "How should API and test research be ordered before implementation? I recommend parallel research because both investigations can start immediately.",
+      "type": "single",
+      "options": [
+        {
+          "label": "Parallel research (recommended)",
+          "description": "API and test research run together before implementation. This shortens the critical path, but implementation must wait for both results.\n\n```mermaid\nflowchart LR\n  API[\"API research\"] --> Build[\"Implementation\"]\n  Tests[\"Test research\"] --> Build\n  Build --> Review[\"Review\"]\n```"
+        },
+        {
+          "label": "Sequential research",
+          "description": "Test research waits for API research before implementation. Coordination is simpler, but the second investigation cannot start early.\n\n```mermaid\nflowchart LR\n  API[\"API research\"] --> Tests[\"Test research\"]\n  Tests --> Build[\"Implementation\"]\n  Build --> Review[\"Review\"]\n```"
+        }
+      ]
+    }
+  ]
+}
 ```
 
 ### Why it passes
 
-Both complete graphs use the same notation. Only the dependency structure changes, and prose still states the result and cost.
+Both descriptions include prose and a complete fenced Mermaid graph in the `ask_user` JSON. The graphs use the same notation. Only the dependency structure changes, and prose still states the result and cost.
 
 ## Matched exact output
 
