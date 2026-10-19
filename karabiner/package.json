@@ -6,8 +6,8 @@
     "update": "npm update karabiner.ts"
   },
   "devDependencies": {
-    "@types/node": "^20.1.3",
+    "@types/node": "^20.19.43",
     "karabiner.ts": "latest",
-    "typescript": "^5.0.4"
+    "typescript": "^5.9.3"
   }
 }
