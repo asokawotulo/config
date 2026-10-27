@@ -20,12 +20,18 @@ Plain `diff` fences retain normal diff foreground colors. In `diff:<language>` f
 
 Changed byte ranges use two extension-consumed values from the active user theme. Paired replacement lines highlight only their changed UTF-8 ranges; unpaired additions and removals retain full-pane backgrounds:
 
+Store these values under `vars`, not `colors`:
+
 ```json
-"toolDiffAddedBg": "#2b5926",
-"toolDiffRemovedBg": "#592636"
+{
+  "vars": {
+    "toolDiffAddedBg": "#2b5926",
+    "toolDiffRemovedBg": "#592636"
+  }
+}
 ```
 
-These values are accepted by Pi's theme loader but are not native `ThemeBg` tokens. The extension converts their foreground ANSI representation into a background. If a theme omits them, additions use `toolSuccessBg` and removals use `toolErrorBg`.
+Pi 1.2 and later reject custom keys under `colors`. The shared diff renderer reads these extension variables from the active theme file and converts them with Pi's color utilities, respecting truecolor and 256-color modes. Variables can reference other entries in `vars`. Resolved backgrounds are cached per palette, so theme switches and reloads refresh them. If a value is missing or invalid, additions use `toolSuccessBg` and removals use `toolErrorBg`.
 
 Pi supports short and six-digit RGB, OKLCH, and OKHSL colors, but not per-cell alpha. Do not use eight-digit values such as `#00FF0055`. To approximate transparency, pre-blend the foreground with the terminal background and store the resulting solid RGB value. For example, 33% green and red over `#1A1D20` are approximately `#116815` and `#661315`.
 
