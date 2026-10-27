@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.1.0",
+  "lastChangelogVersion": "1.4.0",
   "theme": "flatland-monokai-improved",
   "tuiMode": "fullscreen",
   "defaultProvider": "openai",
@@ -22,5 +22,7 @@
   },
   "hideThinkingBlock": false,
   "deviceId": "d7a0d971-919a-40e2-9b72-ee8b55d35b9a",
-  "defaultTools": ["+codemode"]
+  "defaultTools": [
+    "+codemode"
+  ]
 }
