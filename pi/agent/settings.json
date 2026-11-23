@@ -11,7 +11,8 @@
   ],
   "packages": [
     "npm:@ff-labs/pi-fff",
-    "npm:pi-fabric"
+    "npm:pi-fabric",
+    "npm:pi-t3code-reload"
   ],
   "extensions": [
     "-extensions/session-manager/index.ts",
