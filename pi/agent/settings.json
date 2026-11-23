@@ -18,7 +18,7 @@
     "-extensions/supacode/index.ts"
   ],
   "compaction": {
-    "enabled": true
+    "enabled": false
   },
   "hideThinkingBlock": false,
   "deviceId": "d7a0d971-919a-40e2-9b72-ee8b55d35b9a",
