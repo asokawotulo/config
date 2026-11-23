@@ -41,6 +41,11 @@ export LSCOLORS="ExFxBxDxCxegedabagacad"
 # VirtualEnv
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 
+# Homebrew fallback for non-login interactive shells
+if ! command -v brew >/dev/null 2>&1 && [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+
 # Source Oh My Zsh
 source $ZSH/oh-my-zsh.sh
 
@@ -167,7 +172,7 @@ export PATH=$PATH:$ANDROID_HOME/platform-tools
 export PATH="/Users/asoka/.local/bin:$PATH"
 
 # PQ
-export PATH="$(brew --prefix libpq)/bin:$PATH"
+export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
 
 # OpenCode
 source $HOME/.config/opencode/flags.zsh
