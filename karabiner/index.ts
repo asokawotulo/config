@@ -83,10 +83,16 @@ writeToProfile("Default profile", [
       "open -g raycast://extensions/raycast/window-management/make-smaller",
     ),
     map(".").to$(
-      "open -g raycast://extensions/raycast/window-management/next-desktop",
+      "open -g raycast://extensions/raycast/window-management/move-to-next-space",
     ),
     map(",").to$(
-      "open -g raycast://extensions/raycast/window-management/previous-desktop",
+      "open -g raycast://extensions/raycast/window-management/move-to-previous-space",
+    ),
+    map("[").to$(
+      "open -g raycast://extensions/raycast/window-management/move-to-next-display",
+    ),
+    map("]").to$(
+      "open -g raycast://extensions/raycast/window-management/move-to-previous-display",
     ),
     map("c").to$(
       "open -g raycast://extensions/raycast/window-management/center",
