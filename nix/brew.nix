@@ -3,11 +3,9 @@
   homebrew = {
     enable = true;
     taps = [
-      "anomalyco/tap"
     ];
     brews = [
       # Development tools
-      "anomalyco/tap/opencode" # OpenCode is kept here because updates happen frequently, and we want to keep it up to date independently from nixpkgs.
       "bun"
       "docker-credential-helper-ecr"
       "glab"
