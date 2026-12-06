@@ -39,6 +39,7 @@
       "1password"
       "adguard"
       "appcleaner"
+      "betterdisplay"
       "discord"
       "google-chrome"
       "google-drive"
@@ -50,6 +51,7 @@
       "raycast"
       "setapp"
       "slack"
+      "spotifast"
       "spotify"
       "whatsapp"
       "zen"
@@ -57,6 +59,7 @@
       # Dev environment & tools
       "claude-code@latest"
       "coderabbit"
+      "codex"
       "ghostty@tip"
       "grok-build-app"
       "mitmproxy"
