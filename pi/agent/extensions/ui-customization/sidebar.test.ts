@@ -11,11 +11,6 @@ import {
   type Component,
   type Terminal,
 } from "@earendil-works/pi-tui";
-import {
-  MAX_FABRIC_WORKERS,
-  type FabricSidebarSnapshot,
-  type FabricWorkerRow,
-} from "./fabric-state.ts";
 import { resolveGitMetadata } from "./git-metadata.ts";
 import {
   buildSidebarMetadata,
@@ -24,10 +19,8 @@ import {
   formatTokenCount,
   type SidebarMetadata,
 } from "./metadata.ts";
-import { calculateSessionCosts } from "./session-cost.ts";
+import { calculateSessionCost } from "./session-cost.ts";
 import {
-  activityAppearance,
-  orderedFabricWorkers,
   contextUsageColor,
   SIDEBAR_WIDTH,
   SidebarComponent,
@@ -48,47 +41,16 @@ function usage(cost: number) {
   };
 }
 
-function worker(id: string, status = "running"): FabricWorkerRow {
-  return {
-    id,
-    name: id,
-    runner: "pi",
-    status,
-    updatedAt: 1,
-    currentTool: "grep",
-    turns: 2,
-    toolCalls: 4,
-    usage: {
-      input: 12345,
-      output: 678,
-      cacheRead: 9000,
-      cacheWrite: 10,
-      cost: 0.25,
-    },
-  };
-}
-
-function widgetMetadata(workers: FabricWorkerRow[] = []): SidebarMetadata {
-  const fabric: FabricSidebarSnapshot = {
-    workers,
-    executions: [],
-    connection: "live",
-    complete: true,
-    issues: [],
-    reportedCost: 0.2345,
-  };
+function widgetMetadata(): SidebarMetadata {
   return {
     directory: "~/config",
     branchWorktree: "main",
     sessionName: "UI customization",
-    fabric,
     contextTokens: "0",
     contextWindow: "272K",
     contextPercent: 0,
     latestCacheHitRate: 75,
-    cost: 1.2345,
-    mainCost: 1,
-    subagentCost: 0.2345,
+    cost: 1.234,
     modelName: "gpt-5.6-sol",
     thinkingLevel: "medium",
   };
@@ -130,7 +92,7 @@ class SelectionTerminal implements Terminal {
 }
 
 describe("status widget metadata", () => {
-  test("counts assistant, tool, compaction, and branch-summary cost", () => {
+  test("counts recorded assistant, tool, compaction, branch-summary, and standalone costs", () => {
     const entries = [
       entry({
         type: "message",
@@ -138,17 +100,26 @@ describe("status widget metadata", () => {
       }),
       entry({
         type: "message",
-        message: { role: "toolResult", usage: usage(2) },
+        message: {
+          role: "toolResult",
+          usage: usage(2),
+          details: { agents: [{ usage: usage(99) }] },
+        },
       }),
       entry({ type: "compaction", usage: usage(3) }),
       entry({ type: "branch_summary", usage: usage(4) }),
+      entry({ type: "usage", kind: "cache_warm", usage: { cost: 0.25 } }),
     ];
 
-    expect(calculateSessionCosts(entries)).toEqual({
-      total: 10,
-      main: 10,
-      subagents: 0,
-    });
+    expect(calculateSessionCost(entries)).toBe(10.25);
+  });
+
+  test("ignores missing and malformed billing", () => {
+    const entries = [undefined, -1, NaN, Infinity, { total: "2" }].map(
+      (cost) => entry({ type: "usage", usage: { cost } }),
+    );
+
+    expect(calculateSessionCost(entries)).toBe(0);
   });
 
   test("formats context tokens, percentages, and home-relative directories", () => {
@@ -274,7 +245,7 @@ describe("SidebarComponent", () => {
     expect(sidebar.render(SIDEBAR_WIDTH).join("")).not.toContain("config");
   });
 
-  test("renders a 50-column panel with sections in the required order", () => {
+  test("renders session metadata in the expected order", () => {
     const sidebar = new SidebarComponent(
       widgetMetadata,
       identityTheme,
@@ -288,16 +259,16 @@ describe("SidebarComponent", () => {
     expect(sectionRow("Directory")).toBeLessThan(sectionRow("Session"));
     expect(sectionRow("Session")).toBeLessThan(sectionRow("Context"));
     expect(sectionRow("Context")).toBeLessThan(sectionRow("Model"));
-    expect(sectionRow("Model")).toBeLessThan(sectionRow("Fabric"));
+    expect(sectionRow("Model")).toBeGreaterThanOrEqual(0);
     expect(text).toContain("~/config");
     expect(text).toContain("0 / 272K  0.00%");
     expect(text).toContain("Cache hit 75.0%");
-    expect(text).toContain("Total $1.234");
+    expect(text).toContain("Session cost $1.234");
     expect(text.indexOf("0 / 272K")).toBeLessThan(
       text.indexOf("Cache hit 75.0%"),
     );
     expect(text.indexOf("Cache hit 75.0%")).toBeLessThan(
-      text.indexOf("Total $1.234"),
+      text.indexOf("Session cost $1.234"),
     );
     expect(text).not.toContain("Ctrl+B hide");
     expect(text).not.toContain("/workflows inspect");
@@ -317,162 +288,18 @@ describe("SidebarComponent", () => {
     expect(withoutCacheRate).not.toContain("Cache hit");
   });
 
-  test("shows recorded execution durations and unknown legacy timing independently of worker elapsed time", () => {
-    const metadata = widgetMetadata([{
-      ...worker("elapsed"), startedAt: 1_000, finishedAt: 5_000, status: "completed",
-    }]);
-    for (const [durationMs, expected] of [
-      [1_250, "1.25s"], [0, "0ms"], [undefined, "?"],
-    ] as const) {
-      metadata.fabric!.executions = [{
-        id: "call", name: "Verify", status: "completed", durationMs,
-      }];
-      const sidebar = new SidebarComponent(() => metadata, identityTheme, () => 65);
-      const text = sidebar.render(SIDEBAR_WIDTH).join("\n");
-      expect(text).toContain(`Took ${expected}`);
-      expect(text).toContain("completed · 4s");
-      const narrow = sidebar.render(20);
-      expect(narrow.every((line) => visibleWidth(line) <= 20)).toBe(true);
-    }
-    metadata.fabric!.executions = [{ id: "call", name: "Verify", status: "running" }];
-    expect(new SidebarComponent(() => metadata, identityTheme, () => 65)
-      .render(SIDEBAR_WIDTH).join("\n")).not.toContain("Took");
-  });
-
-  test("worker metrics are hidden while main context/cache and worker costs remain", () => {
-    const text = new SidebarComponent(
-      () => widgetMetadata([worker("research")]),
-      identityTheme,
-      () => 45,
-    )
-      .render(SIDEBAR_WIDTH)
-      .join("\n");
-    for (const expected of [
-      "Fabric",
-      "research",
-      "Cost $0.250",
-      "4 calls",
-      "2 turns",
-      "grep",
-      "0 / 272K",
-      "Cache hit 75.0%",
-    ])
-      expect(text).toContain(expected);
-    for (const removed of ["↑12345", "↓678", "cache 9000/10", "Workflow"])
-      expect(text).not.toContain(removed);
-  });
-
-  test("long worker names cannot truncate their separate cost row", () => {
-    const long = { ...worker("long"), name: "long-worker-name-".repeat(8) };
-    for (const height of [11, 45]) {
+  test("keeps key metadata readable at short and narrow sizes", () => {
+    for (const [height, width] of [[6, 40], [9, 40], [34, 22]] as const) {
       const lines = new SidebarComponent(
-        () => widgetMetadata([long]),
+        widgetMetadata,
         identityTheme,
         () => height,
-      ).render(SIDEBAR_WIDTH);
-      const nameIndex = lines.findIndex((line) =>
-        line.includes("long-worker-name"),
-      );
-      expect(nameIndex).toBeGreaterThanOrEqual(0);
-      expect(lines[nameIndex]).not.toContain("$0.250");
-      expect(lines[nameIndex + 1]).toContain("Cost $0.250");
-      expect(lines.every((line) => visibleWidth(line) <= SIDEBAR_WIDTH)).toBe(
-        true,
-      );
-    }
-  });
-
-  test("compact truncation never leaves a worker name without its cost", () => {
-    const workers = Array.from({ length: 8 }, (_, i) => worker(`paired-${i}`));
-    for (const height of [8, 9, 10, 11, 12, 13, 14]) {
-      const lines = new SidebarComponent(
-        () => widgetMetadata(workers),
-        identityTheme,
-        () => height,
-      ).render(SIDEBAR_WIDTH);
+      ).render(width);
+      const text = lines.join("\n");
       expect(lines).toHaveLength(height);
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i]!.includes("paired-"))
-          expect(lines[i + 1]).toContain("Cost $0.250");
-      }
-      expect(lines.join("\n")).toContain("more in /fabric");
-    }
-  });
-
-  test("missing worker usage keeps its unknown cost below the name", () => {
-    const unknown = { ...worker("unknown-cost"), usage: undefined };
-    const lines = new SidebarComponent(
-      () => widgetMetadata([unknown]),
-      identityTheme,
-      () => 45,
-    ).render(SIDEBAR_WIDTH);
-    const index = lines.findIndex((line) => line.includes("unknown-cost"));
-    expect(index).toBeGreaterThanOrEqual(0);
-    expect(lines[index + 1]).toContain("Cost $?");
-  });
-
-  test("shared appearance handles all known states and neutral unknowns", () => {
-    for (const [status, symbol, color] of [
-      ["running", "●", "warning"],
-      ["completed", "✓", "success"],
-      ["queued", "○", "dim"],
-      ["failed", "✗", "error"],
-      ["timed_out", "✗", "error"],
-      ["stopped", "×", "muted"],
-      ["cancelled", "×", "muted"],
-      ["stale", "!", "warning"],
-      ["unexpected", "?", "dim"],
-    ] as const)
-      expect(activityAppearance(status)).toEqual({ symbol, color });
-  });
-
-  test("shared ordering handles parents, cycles, duplicate IDs across runners and depth limits", () => {
-    const parent = worker("parent");
-    const child = { ...worker("child"), parentId: "parent" };
-    expect(
-      orderedFabricWorkers([child, parent]).map((row) => [
-        row.worker.id,
-        row.depth,
-      ]),
-    ).toEqual([
-      ["parent", 0],
-      ["child", 1],
-    ]);
-    const cycle = [
-      { ...worker("a"), parentId: "b" },
-      { ...worker("b"), parentId: "a" },
-    ];
-    expect(orderedFabricWorkers(cycle)).toHaveLength(2);
-    expect(
-      orderedFabricWorkers([parent, { ...parent, runner: "claude" }]),
-    ).toHaveLength(2);
-    const deep = Array.from({ length: 12 }, (_, i) => ({
-      ...worker(String(i)),
-      ...(i ? { parentId: String(i - 1) } : {}),
-    }));
-    expect(orderedFabricWorkers(deep).every((row) => row.depth <= 4)).toBe(
-      true,
-    );
-  });
-
-  test("renders bounded Fabric rows and overflow at short and tall heights", () => {
-    const workers = Array.from({ length: MAX_FABRIC_WORKERS }, (_, i) =>
-      worker(`worker-${i}`),
-    );
-    for (const height of [11, 80]) {
-      const lines = new SidebarComponent(
-        () => widgetMetadata(workers),
-        identityTheme,
-        () => height,
-      ).render(SIDEBAR_WIDTH);
-      expect(lines).toHaveLength(height);
-      expect(lines.every((line) => visibleWidth(line) === SIDEBAR_WIDTH)).toBe(
-        true,
-      );
-      expect(lines.join("\n")).toContain("Fabric");
-      expect(lines.join("\n")).toContain("worker-0");
-      expect(lines.join("\n")).toContain("more");
-      expect(lines.join("\n")).not.toContain("worker-8 ");
+      expect(lines.every((line) => visibleWidth(line) === width)).toBe(true);
+      for (const heading of ["Directory", "Session", "Context", "Model"])
+        expect(text).toContain(heading);
     }
   });
 

@@ -199,7 +199,7 @@ describe("ui customization docked lifecycle", () => {
     type ShortcutHandler = (ctx: ExtensionContext) => unknown;
     type CommandHandler = (args: string, ctx: ExtensionContext) => unknown;
     const handlers = new Map<string, Handler[]>();
-    const busHandlers = new Map<string, Array<(data: unknown) => void>>();
+    let sessionName = "docked test";
     let shortcutHandler: ShortcutHandler | undefined;
     let commandHandler: CommandHandler | undefined;
 
@@ -220,18 +220,8 @@ describe("ui customization docked lifecycle", () => {
         expect(name).toBe("sidebar");
         commandHandler = options.handler;
       },
-      events: {
-        on(event: string, handler: (data: unknown) => void) {
-          const registered = busHandlers.get(event) ?? [];
-          registered.push(handler);
-          busHandlers.set(event, registered);
-        },
-        emit(event: string, data: unknown) {
-          for (const handler of busHandlers.get(event) ?? []) handler(data);
-        },
-      },
       exec: async () => ({ code: 1, stdout: "", stderr: "", killed: false }),
-      getSessionName: () => "docked test",
+      getSessionName: () => sessionName,
       getThinkingLevel: () => "off",
     } as unknown as ExtensionAPI;
     uiCustomization(pi);
@@ -295,24 +285,16 @@ describe("ui customization docked lifecycle", () => {
     expect(sidebarEntry.visible?.({ width: 120, height: 30 })).toBe(false);
     expect(sidebarEntry.visible?.({ width: 99, height: 30 })).toBe(false);
 
-    const rendersBeforeFabric = fixture.renders();
-    for (const handler of handlers.get("tool_execution_start") ?? [])
-      handler(
-        {
-          toolName: "fabric_exec",
-          toolCallId: "run",
-          args: { display: { name: "Live review" } },
-        },
-        context,
-      );
-    expect(fixture.renders()).toBeGreaterThan(rendersBeforeFabric);
-    expect(sidebarEntry.component.render(50).join("\n")).toContain("Fabric");
-    expect(sidebarEntry.component.render(50).join("\n")).toContain(
-      "Live review",
-    );
-
     commandHandler!("", context);
     expect(sidebarEntry.visible?.({ width: 120, height: 30 })).toBe(true);
+    expect(sidebarEntry.component.render(50).join("\n")).toContain("docked test");
+
+    const rendersBeforeRename = fixture.renders();
+    sessionName = "renamed session";
+    for (const handler of handlers.get("session_info_changed") ?? [])
+      handler({ type: "session_info_changed" }, context);
+    expect(fixture.renders()).toBeGreaterThan(rendersBeforeRename);
+    expect(sidebarEntry.component.render(50).join("\n")).toContain("renamed session");
 
     for (const handler of handlers.get("session_shutdown") ?? [])
       handler({ type: "session_shutdown" }, context);

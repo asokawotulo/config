@@ -19,7 +19,7 @@ Project large JSON before returning it to Main. Return the fields needed for the
 
 Check exit codes and schemas before treating output as data. Return failures alongside successful evidence, rather than turning a failed command into an empty result. Keep summaries compact enough that another broad read is unnecessary.
 
-Use Pi tools through native calls or `codemode`. Reserve `fabric_exec` for Fabric operations; `pi.*` and `extensions.*` are unavailable there in orchestration-only mode.
+Use Pi tools through native calls or `codemode`. In T3 Code, use its native delegation tools for child tasks.
 
 ## Edit recovery
 

@@ -7,24 +7,18 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import { sanitizeTerminalText } from "../../lib/text.ts";
 import type { GitMetadata } from "./git-metadata.ts";
-import { calculateSessionCosts } from "./session-cost.ts";
-import type { FabricSidebarSnapshot } from "./fabric-state.ts";
+import { calculateSessionCost } from "./session-cost.ts";
 
 export interface SidebarMetadata {
   directory: string;
   branchWorktree: string;
   sessionName: string;
-  fabric?: FabricSidebarSnapshot;
-  costComplete?: boolean;
   contextTokens: string;
   contextWindow: string;
   contextPercent: number | null;
   latestCacheHitRate: number | null;
-  /** Total reported session cost, including tool-reported usage. */
+  /** Cost recorded in this Pi session, including direct tool usage. */
   cost: number;
-  /** Null when Fabric usage cannot be partitioned reliably. */
-  mainCost: number | null;
-  subagentCost: number | null;
   modelName: string;
   thinkingLevel: string;
 }
@@ -99,28 +93,23 @@ export function buildSidebarMetadata(
   pi: ExtensionAPI,
   ctx: ExtensionContext,
   git: GitMetadata,
-  fabric?: FabricSidebarSnapshot,
 ): SidebarMetadata {
   const usage = ctx.getContextUsage();
   const contextWindow = usage?.contextWindow ?? ctx.model?.contextWindow;
   const percent = usage?.percent;
   const entries = ctx.sessionManager.getBranch();
-  const costs = calculateSessionCosts(entries, fabric);
   const latestCacheHitRate = calculateLatestCacheHitRate(entries);
 
   return {
     directory: formatDirectory(ctx.cwd),
     branchWorktree: git.branchWorktree || "not a git worktree",
     sessionName: sanitizeTerminalText(pi.getSessionName() ?? "unnamed"),
-    ...(fabric ? { fabric, costComplete: fabric.complete } : {}),
     contextTokens: formatTokenCount(usage?.tokens),
     contextWindow: formatTokenCount(contextWindow),
     contextPercent:
       typeof percent === "number" && Number.isFinite(percent) ? percent : null,
     latestCacheHitRate,
-    cost: costs.total,
-    mainCost: costs.main,
-    subagentCost: costs.subagents,
+    cost: calculateSessionCost(entries),
     modelName: sanitizeTerminalText(
       ctx.model?.name ?? ctx.model?.id ?? "no model",
     ),

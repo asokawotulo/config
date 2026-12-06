@@ -7,7 +7,6 @@ import { SidebarLayoutAdapter, type InstallResult } from "./layout.ts";
 import { buildSidebarMetadata } from "./metadata.ts";
 import { SidebarComponent } from "./sidebar.ts";
 import type { PendingGitRefresh } from "./types.ts";
-import { registerFabricSidebar } from "./fabric-bridge.ts";
 
 export default function uiCustomization(pi: ExtensionAPI) {
   let currentContext: ExtensionContext | undefined;
@@ -26,7 +25,7 @@ export default function uiCustomization(pi: ExtensionAPI) {
     if (!currentContext) {
       throw new Error("ui-customization rendered after session shutdown");
     }
-    return buildSidebarMetadata(pi, currentContext, git, fabric.snapshot());
+    return buildSidebarMetadata(pi, currentContext, git);
   };
 
   const currentTheme = () => {
@@ -56,8 +55,6 @@ export default function uiCustomization(pi: ExtensionAPI) {
     const result = layoutAdapter?.setSidebarVisible(sidebarRequested);
     if (currentContext) reportLayoutResult(result, currentContext);
   };
-
-  const fabric = registerFabricSidebar(pi, refreshSidebar);
 
   const toggleSidebar = (ctx: ExtensionContext) => {
     currentContext = ctx;

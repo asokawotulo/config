@@ -6,30 +6,21 @@ import {
   visibleWidth,
   type Component,
 } from "@earendil-works/pi-tui";
-import type { FabricWorkerRow } from "./fabric-state.ts";
 import type { SidebarMetadata } from "./metadata.ts";
 
 export const SIDEBAR_WIDTH = 40;
 
 const CHROME_ROWS = 2;
-const OPTIONAL_PRIORITIES = [0, 10, 20, 25, 30, 50, 55, 60] as const;
+const OPTIONAL_PRIORITIES = [0, 50, 55, 60] as const;
 
 type OptionalPriority = (typeof OPTIONAL_PRIORITIES)[number];
-type SidebarColor =
-  | "muted"
-  | "dim"
-  | "accent"
-  | "warning"
-  | "success"
-  | "error";
+type SidebarColor = "muted" | "accent" | "error";
 
 interface SidebarRow {
   text: string;
   color?: SidebarColor;
   heading?: boolean;
   optionalPriority?: OptionalPriority;
-  /** Keep a worker name with its following cost row in compact layouts. */
-  keepWithNext?: boolean;
 }
 
 export function contextUsageColor(
@@ -51,14 +42,6 @@ function formatCost(cost: number): string {
   return `$${(Number.isFinite(cost) && cost >= 0 ? cost : 0).toFixed(3)}`;
 }
 
-function formatToolDuration(durationMs: number | undefined): string {
-  if (durationMs === undefined || !Number.isFinite(durationMs) || durationMs < 0)
-    return "?";
-  return durationMs < 1_000
-    ? `${Math.round(durationMs)}ms`
-    : `${(durationMs / 1_000).toFixed(2)}s`;
-}
-
 function cacheHitRateRows(rate: number | null): SidebarRow[] {
   if (rate === null || !Number.isFinite(rate)) return [];
   return [
@@ -67,172 +50,6 @@ function cacheHitRateRows(rate: number | null): SidebarRow[] {
       optionalPriority: 50,
     },
   ];
-}
-
-export function activityAppearance(status: string): {
-  symbol: string;
-  color: SidebarColor;
-} {
-  switch (status) {
-    case "running":
-      return { symbol: "●", color: "warning" };
-    case "completed":
-      return { symbol: "✓", color: "success" };
-    case "queued":
-      return { symbol: "○", color: "dim" };
-    case "failed":
-    case "timed_out":
-      return { symbol: "✗", color: "error" };
-    case "stopped":
-    case "cancelled":
-      return { symbol: "×", color: "muted" };
-    case "stale":
-      return { symbol: "!", color: "warning" };
-    default:
-      return { symbol: "?", color: "dim" };
-  }
-}
-
-/** Shared ordering for compact and expanded views, including orphan/cyclic data. */
-export function orderedFabricWorkers(workers: readonly FabricWorkerRow[]) {
-  const key = (worker: FabricWorkerRow) =>
-    JSON.stringify([worker.runner, worker.id]);
-  const byId = new Map(workers.map((worker) => [key(worker), worker]));
-  const children = new Map<string, FabricWorkerRow[]>();
-  for (const worker of workers) {
-    if (!worker.parentId) continue;
-    const parent = JSON.stringify([worker.runner, worker.parentId]);
-    children.set(parent, [...(children.get(parent) ?? []), worker]);
-  }
-  const ordered: Array<{ worker: FabricWorkerRow; depth: number }> = [];
-  const visited = new Set<string>();
-  const visit = (worker: FabricWorkerRow, depth: number) => {
-    const id = key(worker);
-    if (visited.has(id)) return;
-    visited.add(id);
-    ordered.push({ worker, depth: Math.min(depth, 4) });
-    for (const child of children.get(id) ?? []) visit(child, depth + 1);
-  };
-  for (const worker of workers) {
-    if (
-      !worker.parentId ||
-      !byId.has(JSON.stringify([worker.runner, worker.parentId]))
-    )
-      visit(worker, 0);
-  }
-  for (const worker of workers) visit(worker, 0);
-  return ordered;
-}
-
-function fabricWorkerRows(
-  worker: FabricWorkerRow,
-  depth: number,
-  compact: boolean,
-): SidebarRow[] {
-  const status =
-    worker.stale && ["running", "queued"].includes(worker.status)
-      ? "stale"
-      : worker.status;
-  const { symbol, color } = activityAppearance(status);
-  const prefix = "  ".repeat(depth);
-  const rows: SidebarRow[] = [
-    {
-      text: `${prefix}${symbol} ${worker.name}`,
-      color,
-      keepWithNext: true,
-    },
-    {
-      text: `${prefix}  Cost ${worker.usage ? formatCost(worker.usage.cost) : "$?"}`,
-    },
-  ];
-  if (compact) return rows;
-  const end =
-    worker.finishedAt ??
-    (!worker.stale && ["running", "queued"].includes(worker.status)
-      ? Date.now()
-      : worker.updatedAt);
-  const elapsed =
-    worker.startedAt === undefined
-      ? ""
-      : ` · ${Math.max(0, Math.floor((end - worker.startedAt) / 1000))}s`;
-  rows.push({
-    text: `${prefix}  ${status}${elapsed}${worker.currentTool ? ` · ${worker.currentTool}` : ""}`,
-    optionalPriority: 30,
-  });
-  if (worker.model)
-    rows.push({
-      text: `${prefix}  ${worker.model}${worker.thinking ? ` · ${worker.thinking}` : ""}`,
-      optionalPriority: 10,
-    });
-  // TODO: Display worker context usage and latest-prompt cache hit rate when
-  // Fabric exposes reliable metrics. Cumulative run usage is not occupancy.
-  rows.push({
-    text: `${prefix}  ${worker.toolCalls ?? 0} calls · ${worker.turns ?? 0} turns`,
-    optionalPriority: 10,
-  });
-  if (worker.actorId)
-    rows.push({
-      text: `${prefix}  Actor ${worker.actorName ?? worker.actorId}`,
-      optionalPriority: 20,
-    });
-  return rows;
-}
-
-function fabricRows(metadata: SidebarMetadata, compact = false): SidebarRow[] {
-  const fabric = metadata.fabric;
-  if (!fabric) return [{ text: "Fabric data unavailable", color: "dim" }];
-  const rows: SidebarRow[] = [];
-  const execution =
-    fabric.executions.find((run) => run.status === "running") ??
-    fabric.executions[0];
-  if (!compact && execution) {
-    rows.push({ text: execution.name });
-    rows.push({
-      text: `${execution.status}${execution.phase ? ` · ${execution.phase}` : ""}`,
-      color: activityAppearance(execution.status).color,
-      optionalPriority: 25,
-    });
-    if (execution.status !== "running")
-      rows.push({
-        text: `Took ${formatToolDuration(execution.durationMs)}`,
-        optionalPriority: 25,
-      });
-  }
-  if (fabric.connection !== "live")
-    rows.push({
-      text:
-        fabric.connection === "connecting"
-          ? "Connecting to Fabric…"
-          : "Live data unavailable",
-      color: "dim",
-      optionalPriority: 10,
-    });
-  if (!compact && !fabric.complete)
-    rows.push({
-      text: "Cost coverage incomplete",
-      color: "warning",
-      optionalPriority: 25,
-    });
-  for (const { worker, depth } of orderedFabricWorkers(fabric.workers).slice(
-    0,
-    8,
-  )) {
-    rows.push(...fabricWorkerRows(worker, depth, compact));
-  }
-  if (fabric.workers.length > 8)
-    rows.push({
-      text: `… ${fabric.workers.length - 8} more workers`,
-      color: "dim",
-    });
-  if (fabric.workers.length === 0)
-    rows.push({ text: "No worker runs", color: "dim" });
-  if (!compact)
-    rows.push({
-      text: "/fabric for details and controls",
-      color: "dim",
-      optionalPriority: 10,
-    });
-  return rows;
 }
 
 function expandedRows(metadata: SidebarMetadata): SidebarRow[] {
@@ -254,28 +71,11 @@ function expandedRows(metadata: SidebarMetadata): SidebarRow[] {
       color: contextColor,
     },
     ...cacheHitRateRows(metadata.latestCacheHitRate),
-    {
-      text: `${metadata.costComplete === false ? "Reported" : "Total"} ${formatCost(metadata.cost)}`,
-    },
-    ...(metadata.mainCost !== null && metadata.subagentCost !== null
-      ? [
-          {
-            text: `Main ${formatCost(metadata.mainCost)}`,
-            optionalPriority: 50 as const,
-          },
-          {
-            text: `Subagents ${formatCost(metadata.subagentCost)}`,
-            optionalPriority: 50 as const,
-          },
-        ]
-      : []),
+    { text: `Session cost ${formatCost(metadata.cost)}` },
     spacer(),
     heading("Model"),
     { text: metadata.modelName },
     { text: metadata.thinkingLevel, optionalPriority: 55 },
-    spacer(),
-    heading("Fabric"),
-    ...fabricRows(metadata),
   ];
 }
 
@@ -290,21 +90,6 @@ function compactRows(metadata: SidebarMetadata, budget: number): SidebarRow[] {
     },
     { text: `Model      ${metadata.modelName}`, heading: true },
   ];
-  const available = Math.max(0, budget - rows.length);
-  if (available > 0)
-    rows.push({
-      text: `Fabric · ${metadata.fabric?.workers.length ?? 0} workers · ${formatCost(metadata.subagentCost ?? 0)}`,
-      heading: true,
-    });
-  const candidates = fabricRows(metadata, true);
-  const capacity = Math.max(0, available - 1);
-  if (candidates.length <= capacity) {
-    rows.push(...candidates);
-  } else if (capacity > 0) {
-    const shown = candidates.slice(0, capacity - 1);
-    if (shown.at(-1)?.keepWithNext) shown.pop();
-    rows.push(...shown, { text: "… more in /fabric", color: "dim" });
-  }
   return rows.slice(0, budget);
 }
 

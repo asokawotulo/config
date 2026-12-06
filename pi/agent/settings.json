@@ -11,7 +11,6 @@
   ],
   "packages": [
     "npm:@ff-labs/pi-fff",
-    "npm:pi-fabric",
     "npm:pi-t3code-reload"
   ],
   "extensions": [
