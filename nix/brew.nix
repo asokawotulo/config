@@ -61,6 +61,7 @@
       "ghostty@tip"
       "mitmproxy"
       "postman"
+      "t3-code@nightly"
       "zulu@17"
 
       # Mobile & platform development
