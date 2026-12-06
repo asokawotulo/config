@@ -86,11 +86,6 @@ echo "Symlinking gemini configuration..."
 mkdir -p "$HOME/.gemini"
 backup_and_link "$CONFIG_DIR/gemini/config" "$HOME/.gemini/config"
 
-# Symlink btca configuration
-echo "Symlinking btca configuration..."
-mkdir -p "$HOME/.config/btca"
-backup_and_link "$CONFIG_DIR/btca" "$HOME/.config/btca"
-
 # Symlink nix configuration directory
 echo "Symlinking nix configuration directory..."
 backup_and_link "$CONFIG_DIR/nix" "$HOME/.config/nix"
