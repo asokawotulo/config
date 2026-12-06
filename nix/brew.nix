@@ -57,8 +57,8 @@
       # Dev environment & tools
       "claude-code@latest"
       "coderabbit"
-      "cursor"
       "ghostty@tip"
+      "grok-build-app"
       "mitmproxy"
       "postman"
       "t3-code@nightly"
