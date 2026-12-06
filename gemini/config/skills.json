@@ -1,0 +1,13 @@
+{
+	"entries": [
+		{
+			"path": "/Users/asoka/config/pi/agent/skills",
+			"exclude": [
+				"tool-workflow"
+			]
+		},
+		{
+			"path": "/Users/asoka/.agents/skills"
+		}
+	]
+}
