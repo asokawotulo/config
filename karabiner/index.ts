@@ -35,7 +35,7 @@ writeToProfile("Default profile", [
     map("s").toApp("Safari"),
     map("t").toApp("Ghostty"),
     map("w").toApp("WhatsApp"),
-    map("y").toApp("Supacode"),
+    map("y").toApp("T3 Code (Nightly)"),
     map("z").toApp("Zen"),
   ]),
 
