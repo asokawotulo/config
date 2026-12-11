@@ -23,7 +23,7 @@ writeToProfile("Default profile", [
     map("2").toApp("Step Two"),
     map("c").toApp("Calendar"),
     map("d").toApp("TablePlus"),
-    map("e").toApp("Cursor"),
+    map("e").toApp("Grok Build"),
     map("f").toApp("Finder"),
     map("g").toApp("Google Chrome"),
     map("h").toApp("Core Shell"),
