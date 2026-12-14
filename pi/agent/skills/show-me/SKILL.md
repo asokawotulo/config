@@ -114,11 +114,9 @@ function expandSkill(command: string): string {
 }
 ```
 
-- For a visual UI, layout, state comparison, or concept too dense for Mermaid, write one focused HTML file — a diagram, an infographic, or a short slide deck, whichever fits the point. Match the product's colors, type, spacing, and components; use real labels and data; support desktop and mobile. Then open it for the user:
-
-```
-Bash(open path/to/show-me-{description}.html)
-```
+- For a UI mockup, state comparison, or concept too dense for Mermaid, make one focused HTML page. Use real labels and data, match the product's visual style, and support desktop and mobile.
+  - **In T3 Code:** Find `html_preview` and `html_render` by name if deferred. Pass inline HTML or an absolute file path to `html_preview`. Fix preview errors, then pass the same HTML or path to `html_render` with a title and the preview's `contentHeight`. The result appears in the thread without opening a browser tab or starting a server.
+  - **Without inline rendering:** Save `show-me-{description}.html` and return its path. In standalone Pi on a local macOS desktop, open it with `open <path>`.
 
 ### guidance
 

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "taskId": "fehap-nubo-inbox-105ccd44b3",
+  "scenarioId": "dev-inbox-config-and-mr-ci",
+  "repository": "gitlab.alakin-dev.com/tech2heal/alakine-dashboard/fehap",
+  "baseRevision": "125a45f6d189925837aea60a7eb6fabf2ecfb57b",
+  "integrationBaseRevision": "125a45f6d189925837aea60a7eb6fabf2ecfb57b",
+  "candidateRevision": "105ccd44b3880f4dd9b7f65d704109a7a8711bca",
+  "buildIdentity": "Configuration-only verification at candidate SHA; no deployed build",
+  "status": "pass",
+  "checks": [
+    {
+      "phase": "before",
+      "command": "terraform fmt -check infra/environments/develop/fehap_locals.tf",
+      "expected": "Record baseline formatting and flag state",
+      "observed": "Format check passed; the dev environment map did not define the Inbox flag",
+      "outcome": "pass"
+    },
+    {
+      "phase": "after",
+      "command": "git diff --check origin/main...HEAD; terraform fmt -check infra/environments/develop/fehap_locals.tf",
+      "expected": "No whitespace, parse, or formatting errors",
+      "observed": "Both commands exited successfully",
+      "outcome": "pass"
+    },
+    {
+      "phase": "after",
+      "command": "Ruby YAML and File.fnmatch? check of .gitlab-ci.yml, ci/shared/rules.yml, ci/backend/test.yml and changed paths",
+      "expected": "Fehap backend test path includes the README in an MR",
+      "observed": "Workflow allows the MR, backend:test:fehap references the Fehap rules, and the changed README matches the rule glob",
+      "outcome": "pass"
+    },
+    {
+      "phase": "after",
+      "command": "Python static check of Terraform env wiring and isolated evaluation of the two existing Config flag expressions",
+      "expected": "Dev web, worker and beat receive the Inbox flag; default is off, setting true enables Inbox while Push remains off",
+      "observed": "All scope, wiring and flag-value assertions passed",
+      "outcome": "pass"
+    }
+  ],
+  "artifacts": [],
+  "limitations": [
+    "No visual evidence is applicable to a Terraform configuration and CI trigger edit.",
+    "No live Terraform apply, ECS rollout, migration or live notifications were exercised.",
+    "The Ruby check verifies repository CI path selection, not actual remote CI execution."
+  ]
+}

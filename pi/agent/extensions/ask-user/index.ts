@@ -25,6 +25,7 @@ import {
   type AskUserRevision,
   type AskUserRevisionDetails,
 } from "./revision.ts";
+import { showRpcQuestionnaire } from "./rpc.ts";
 import { AskUserParams, validateQuestions } from "./schema.ts";
 import type { AskUserDetails } from "./types.ts";
 
@@ -163,10 +164,12 @@ export default function askUser(pi: ExtensionAPI) {
         details: { status, questions } satisfies AskUserDetails,
       });
 
-      if (ctx.mode !== "tui") return reply("no_ui");
+      if (!ctx.hasUI) return reply("no_ui");
       if (signal?.aborted) return reply("cancelled");
 
-      const result = await showQuestionnaire(pi, ctx, params.questions, signal);
+      const result = ctx.mode === "rpc"
+        ? await showRpcQuestionnaire(ctx.ui, params.questions, signal)
+        : await showQuestionnaire(pi, ctx, params.questions, signal);
       if (result.kind !== "submitted") return reply(result.kind);
 
       const questions = params.questions.map((question, index) =>

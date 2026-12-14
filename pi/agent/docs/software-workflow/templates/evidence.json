@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "taskId": null,
+  "scenarioId": null,
+  "repository": null,
+  "baseRevision": null,
+  "integrationBaseRevision": null,
+  "candidateRevision": null,
+  "buildIdentity": null,
+  "status": "not-run",
+  "checks": [],
+  "artifacts": [],
+  "limitations": []
+}

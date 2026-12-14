@@ -22,6 +22,12 @@ For an opt-in medium-thinking trial on extraction or drafting, start a new task 
 
 Supacode 0.10.8 uses an older embedded libghostty with OSC 3008 patches. Keep the Supacode integration and leave `PI_PROGRAM_STATUS` unset until its embedded terminal and UI support OSC 7501.
 
+## Software delivery
+
+The [software workflow](docs/software-workflow/README.md) offers `/skill:setup-project` for optional onboarding, `/skill:grilling` for the interview, `/skill:to-spec` for specifications, and `/skill:full-stop` for delivery. Projects own their spec formats and verification instructions. Delivery stops after an evidenced PR/MR is published, without merging or CI babysitting.
+
+Run `/reload` to discover added skills. Structural checks live in `tests/software-workflow.test.ts`. Verify capture and uploads on the actual project during onboarding.
+
 ## T3 Code
 
 Use T3's `delegate_task` for child tasks and `t3_thread_list` or `t3_thread_send` to coordinate with existing T3 threads. Use Pi's native `codemode` for local tool batches.
@@ -34,13 +40,15 @@ Use FFF's native `find` and `grep` tools for search and Pi's native `read` tool 
 
 ## Extensions
 
-- `ask-user`: native questionnaires.
+- `ask-user`: custom terminal questionnaires and native host questions through Pi RPC. In T3 Code, questions appear sequentially; multi-choice answers use option toggles followed by Done selecting. Both modes support written answers, skipped questions, and a final answer review.
 - `firecrawl`: web search, scraping, and a shared cache.
 - `session-manager`: temporarily disabled while trying Pi's native `/resume` selector. Its custom deletion gestures and implementation remain intact.
 - `supacode-integration`: user-owned presence and notifications. Cancelled runs reset presence without sending completion alerts. The app-managed `supacode/index.ts` is excluded so it cannot send duplicate events.
 - `ui-customization`: terminal sidebar with Git, model, context, and Pi session cost.
 - `custom-markdown-code-blocks`: response diff fences and shared side-by-side rendering.
 - `@ff-labs/pi-fff`: search overrides and file completion.
+
+After changing Pi extensions in T3 Code, run `/t3-reload` while the session is idle, or start a new thread, to load them.
 
 `tool-diffs` has been removed. Markdown diff fences still use `lib/side-by-side-diff/`.
 
