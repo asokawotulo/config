@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import type {
-  ExtensionAPI,
   ExtensionContext,
   KeybindingsManager,
   Theme,
@@ -107,17 +106,12 @@ describe("shared dialog frame", () => {
     });
   });
 
-  test("notifies exactly once after a visible overlay is mounted", async () => {
-    const emitted: Array<{ event: string; data: unknown }> = [];
+  test("forwards overlay handles and returns the dialog result", async () => {
     let delegatedHandles = 0;
     const handle = {} as OverlayHandle;
-    const pi = {
-      events: { emit: (event: string, data: unknown) => emitted.push({ event, data }) },
-    } as unknown as ExtensionAPI;
     const ctx = {
       ui: {
         custom: async (_factory: unknown, options: NonNullable<Parameters<ExtensionContext["ui"]["custom"]>[1]>) => {
-          expect(emitted).toEqual([]);
           options.onHandle?.(handle);
           options.onHandle?.(handle);
           return "closed";
@@ -126,21 +120,15 @@ describe("shared dialog frame", () => {
     } as unknown as ExtensionContext;
 
     const result = await showDialog(
-      pi,
       ctx,
       () => ({ render: () => [], invalidate() {} }),
       {
-        notification: { title: "Pi needs your input", body: "Test dialog" },
         overlayOptions: centeredDialogOverlay({ width: 40, maxHeight: "80%" }),
         onHandle: () => delegatedHandles++,
       },
     );
 
     expect(result).toBe("closed");
-    expect(emitted).toEqual([{
-      event: "supacode:notification",
-      data: { title: "Pi needs your input", body: "Test dialog" },
-    }]);
     expect(delegatedHandles).toBe(2);
   });
 
@@ -154,9 +142,6 @@ describe("shared dialog frame", () => {
       invalidate: () => invalidations++,
       requestRender: (force?: boolean) => forcedRenders.push(force ?? false),
     } as unknown as TUI;
-    const pi = {
-      events: { emit: () => {} },
-    } as unknown as ExtensionAPI;
     const ctx = {
       ui: {
         custom: async (factory: any, customOptions: any) => {
@@ -173,13 +158,9 @@ describe("shared dialog frame", () => {
     setCapabilities({ images: "kitty", trueColor: true, hyperlinks: true });
     try {
       await showDialog(
-        pi,
         ctx,
         () => ({ render: () => [], invalidate() {} }),
-        {
-          notification: { title: "Test", body: "Kitty dialog" },
-          overlayOptions: {},
-        },
+        { overlayOptions: {} },
       );
     } finally {
       resetCapabilitiesCache();
@@ -212,13 +193,9 @@ describe("shared dialog frame", () => {
     try {
       await expect(
         showDialog(
-          { events: { emit: () => {} } } as unknown as ExtensionAPI,
           ctx,
           () => ({ render: () => [], invalidate() {} }),
-          {
-            notification: { title: "Test", body: "Failing dialog" },
-            overlayOptions: {},
-          },
+          { overlayOptions: {} },
         ),
       ).rejects.toThrow("dialog failed");
     } finally {
@@ -250,13 +227,9 @@ describe("shared dialog frame", () => {
       setCapabilities({ images, trueColor: true, hyperlinks: true });
       try {
         await showDialog(
-          { events: { emit: () => {} } } as unknown as ExtensionAPI,
           ctx,
           () => ({ render: () => [], invalidate() {} }),
-          {
-            notification: { title: "Test", body: "Non-Kitty dialog" },
-            overlayOptions: {},
-          },
+          { overlayOptions: {} },
         );
       } finally {
         resetCapabilitiesCache();

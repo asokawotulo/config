@@ -58,7 +58,6 @@ export default function askUser(pi: ExtensionAPI) {
 
     try {
       const result = await showQuestionnaire(
-        pi,
         ctx,
         revision.questions,
         controller.signal,
@@ -169,7 +168,7 @@ export default function askUser(pi: ExtensionAPI) {
 
       const result = ctx.mode === "rpc"
         ? await showRpcQuestionnaire(ctx.ui, params.questions, signal)
-        : await showQuestionnaire(pi, ctx, params.questions, signal);
+        : await showQuestionnaire(ctx, params.questions, signal);
       if (result.kind !== "submitted") return reply(result.kind);
 
       const questions = params.questions.map((question, index) =>

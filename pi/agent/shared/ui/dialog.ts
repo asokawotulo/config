@@ -1,5 +1,4 @@
 import type {
-  ExtensionAPI,
   ExtensionContext,
   KeybindingsManager,
   Theme,
@@ -16,10 +15,6 @@ import {
   type OverlayOptions,
   type TUI,
 } from "@earendil-works/pi-tui";
-import {
-  SUPACODE_NOTIFICATION_EVENT,
-  type SupacodeNotification,
-} from "../../lib/supacode-events.ts";
 
 type DialogKeybinding = Parameters<KeybindingsManager["matches"]>[1];
 
@@ -44,7 +39,6 @@ type DialogFactory<Result> = (
 ) => (Component & { dispose?(): void }) | Promise<Component & { dispose?(): void }>;
 
 export interface ShowDialogOptions {
-  notification: SupacodeNotification;
   overlayOptions: OverlayOptions | (() => OverlayOptions);
   onHandle?: (handle: OverlayHandle) => void;
 }
@@ -174,14 +168,12 @@ export function renderDialogFrame(
   return renderDialogBox(theme, safeWidth, lines);
 }
 
-/** Show a visible custom dialog and notify once after its overlay is mounted. */
+/** Hide Kitty images while the dialog is visible and restore them when it closes. */
 export async function showDialog<Result>(
-  pi: ExtensionAPI,
   ctx: ExtensionContext,
   factory: DialogFactory<Result>,
   options: ShowDialogOptions,
 ): Promise<Result> {
-  let notified = false;
   let tui: TUI | undefined;
   let kittyCapabilities: ReturnType<typeof getCapabilities> | undefined;
 
@@ -204,10 +196,6 @@ export async function showDialog<Result>(
               tui.invalidate();
               tui.requestRender(true);
             }
-          }
-          if (!notified) {
-            notified = true;
-            pi.events.emit(SUPACODE_NOTIFICATION_EVENT, options.notification);
           }
           options.onHandle?.(handle);
         },

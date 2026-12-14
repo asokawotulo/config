@@ -20,9 +20,7 @@
     "yellow": "#E6DB74",
     "orange": "#FD971F",
     "purple": "#AE81FF",
-    "magenta": "#E79AFF",
-    "toolDiffAddedBg": "#2b5926",
-    "toolDiffRemovedBg": "#592636"
+    "magenta": "#E79AFF"
   },
   "colors": {
     "accent": "orange",

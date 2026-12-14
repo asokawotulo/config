@@ -1,6 +1,5 @@
 import {
   getMarkdownTheme,
-  type ExtensionAPI,
   type ExtensionContext,
   type KeybindingsManager,
   type Theme,
@@ -183,14 +182,12 @@ class QuestionnaireDialog extends DialogComponent implements Focusable {
 }
 
 export function showQuestionnaire(
-  pi: ExtensionAPI,
   ctx: ExtensionContext,
   questions: Question[],
   signal?: AbortSignal,
   initialAnswers: AnswerState[] = [],
 ) {
   return showDialog<DialogResult>(
-    pi,
     ctx,
     (tui, theme, keybindings, done) =>
       new QuestionnaireDialog(
@@ -203,12 +200,6 @@ export function showQuestionnaire(
         initialAnswers,
       ),
     {
-      notification: {
-        title: "Pi needs your input",
-        body: questions.length === 1
-          ? questions[0]?.question
-          : `${questions.length} questions require your input`,
-      },
       overlayOptions: centeredDialogOverlay({
         width: "90%",
         minWidth: 40,

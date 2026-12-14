@@ -14,7 +14,6 @@
     "npm:pi-t3code-reload"
   ],
   "extensions": [
-    "-extensions/session-manager/index.ts",
     "-extensions/supacode/index.ts"
   ],
   "compaction": {
