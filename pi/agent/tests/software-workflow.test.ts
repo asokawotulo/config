@@ -8,7 +8,7 @@ import {
   type Skill,
 } from "@earendil-works/pi-coding-agent";
 
-const agentDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const agentDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../../agents");
 const skillsDir = join(agentDir, "skills");
 const workflowDir = join(agentDir, "docs", "software-workflow");
 const invocation = {
@@ -55,6 +55,10 @@ describe("software workflow skill discovery", () => {
       expect(skill.description.length).toBeGreaterThan(0);
       expect(skill.description.length).toBeLessThanOrEqual(1024);
       expect(skill.disableModelInvocation).toBe(invocation[name]);
+      if (invocation[name]) {
+        const policy = await readFile(join(skillsDir, name, "agents/openai.yaml"), "utf8");
+        expect(policy).toMatch(/policy:\s+allow_implicit_invocation: false/);
+      }
 
       const text = await readFile(skill.filePath, "utf8");
       expect(text.startsWith("---\n")).toBe(true);
@@ -79,7 +83,7 @@ describe("software workflow skill discovery", () => {
     expect(loaded.diagnostics).toEqual([]);
     const allNames = loaded.skills.map((skill) => skill.name);
     expect(new Set(allNames).size).toBe(allNames.length);
-    for (const name of [...names, "planner", "handoff", "tool-workflow"]) {
+    for (const name of [...names, "handoff", "unslop", "clickup", "show-me"]) {
       expect(allNames).toContain(name);
     }
     expect(allNames.some((name) => name.includes("{{"))).toBe(false);
@@ -102,7 +106,7 @@ describe("software workflow references", () => {
     const files = [
       join(agentDir, "README.md"),
       ...(await markdownFiles(workflowDir)),
-      ...(await Promise.all(names.map((name) => markdownFiles(join(skillsDir, name))))).flat(),
+      ...(await markdownFiles(skillsDir)),
     ];
     let localLinks = 0;
     const failures: string[] = [];

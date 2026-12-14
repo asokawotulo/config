@@ -14,9 +14,7 @@ bun test
 
 `settings.json` selects the main model, thinking level, theme, fullscreen UI, and compaction behavior. It loads FFF and `pi-t3code-reload` as Pi packages and enables native `codemode`. The local session manager and Supacode-managed extension are excluded. `pi update --extensions` reconciles the configured packages. Pi supplies host peers to packages rather than installing duplicate Pi libraries under `npm/`.
 
-## Tool workflow
-
-Use `/skill:tool-workflow` for bounded codemode batches, large-result filtering, and recovery after a partially applied edit batch. The skill is also available for automatic discovery.
+## Runtime notes
 
 For an opt-in medium-thinking trial on extraction or drafting, start a new task with `pi --thinking medium`. Keep high thinking for security review, migration decisions, and integration debugging. Compare correctness, follow-up fixes, recorded cost, and completion time before changing defaults or trying another provider.
 
@@ -24,7 +22,7 @@ Supacode 0.10.8 uses an older embedded libghostty with OSC 3008 patches. Keep th
 
 ## Software delivery
 
-The [software workflow](docs/software-workflow/README.md) offers `/skill:setup-project` for optional onboarding, `/skill:grilling` for the interview, `/skill:to-spec` for specifications, and `/skill:full-stop` for delivery. Projects own their spec formats and verification instructions. Delivery stops after an evidenced PR/MR is published, without merging or CI babysitting.
+Install [shared skills](../../agents/README.md) with `python3 ../../agents/install.py`. Pi discovers them under `~/.agents/skills`. The [software workflow](../../agents/docs/software-workflow/README.md) offers `/skill:setup-project` for optional onboarding, `/skill:grilling` for the interview, `/skill:to-spec` for specifications, and `/skill:full-stop` for delivery. Projects own their spec formats and verification instructions. Delivery stops after an evidenced PR/MR is published, without merging or CI babysitting.
 
 Run `/reload` to discover added skills. Structural checks live in `tests/software-workflow.test.ts`. Verify capture and uploads on the actual project during onboarding.
 

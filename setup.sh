@@ -81,6 +81,9 @@ echo "Symlinking gemini configuration..."
 mkdir -p "$HOME/.gemini"
 backup_and_link "$CONFIG_DIR/gemini/config" "$HOME/.gemini/config"
 
+# Install global skills without replacing provider-managed directories
+python3 "$CONFIG_DIR/agents/install.py"
+
 # Symlink nix configuration directory
 echo "Symlinking nix configuration directory..."
 backup_and_link "$CONFIG_DIR/nix" "$HOME/.config/nix"
