@@ -1,0 +1,206 @@
+diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
+index 7d0beb78..e65732f6 100644
+--- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsCard.tsx
+@@ -26,6 +26,7 @@ export function ThreadDetailsCard({
+   anchor,
+   handle,
+   contentKey,
++  footer,
+   onContextMenu,
+   children,
+ }: {
+@@ -34,6 +35,7 @@ export function ThreadDetailsCard({
+   handle: ReturnType<typeof PopoverCreateHandle>;
+   /** Changes when the set of rendered items changes, so cached heights are measured again. */
+   contentKey: string;
++  footer?: ReactNode;
+   onContextMenu?: MouseEventHandler<HTMLDivElement>;
+   children: (density: "full" | "compact" | "essential") => ReactNode;
+ }) {
+@@ -74,6 +76,7 @@ export function ThreadDetailsCard({
+     panels.setThreadPanelOpen(threadRef, "popover", false);
+     panels.setThreadPanelOpen(threadRef, "inline", true);
+   }, [mode, popoverOpen, threadRef]);
++  const [footerElement, setFooterElement] = useState<HTMLDivElement | null>(null);
+   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null);
+   const { environmentId, threadId } = threadRef;
+   // Re-measures when the density or measurement key changes, so each density's
+@@ -84,7 +87,10 @@ export function ThreadDetailsCard({
+     if (!element || density === "essential") return;
+     const measure = () => {
+       const frame = element.closest<HTMLElement>("[data-thread-details-card]");
+-      const next = element.offsetHeight + (frame ? frame.offsetHeight - frame.clientHeight : 0);
++      const next =
++        element.offsetHeight +
++        (footerElement?.offsetHeight ?? 0) +
++        (frame ? frame.offsetHeight - frame.clientHeight : 0);
+       // PR and issue lists, servers, repositories, tasks, lineage, side chats and automations scroll as they grow.
+       // Counting them toward density would hide the section and workspace controls when the user asks to see more.
+       const lists = element.querySelectorAll<HTMLElement>(
+@@ -109,9 +115,10 @@ export function ThreadDetailsCard({
+       }
+     };
+     measure();
+-    return observeResize(element, measure);
++    return observeResize(footerElement ? [element, footerElement] : element, measure);
+   }, [
+     contentElement,
++    footerElement,
+     density,
+     measurementKey,
+     cardWidth,
+@@ -122,7 +129,7 @@ export function ThreadDetailsCard({
+   const card = (
+     <div
+       className={cn(
+-        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
++        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-2xl",
+         mode === "popover" &&
+           "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
+       )}
+@@ -133,6 +140,11 @@ export function ThreadDetailsCard({
+       <ScrollArea scrollFade className="min-h-0">
+         <div ref={setContentElement}>{children(density)}</div>
+       </ScrollArea>
++      {footer ? (
++        <div ref={setFooterElement} className="border-t border-border/60">
++          {footer}
++        </div>
++      ) : null}
+     </div>
+   );
+   return (
+diff --git a/apps/web/src/components/chat/ThreadDetailsPanel.tsx b/apps/web/src/components/chat/ThreadDetailsPanel.tsx
+index 321a0fc2..86767334 100644
+--- a/apps/web/src/components/chat/ThreadDetailsPanel.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsPanel.tsx
+@@ -162,6 +162,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+   return (
+     <ThreadDetailsCard
+       threadRef={{ environmentId: props.environmentId, threadId: props.threadId }}
++      footer={
++        visible.context && props.usage.contextWindow ? (
++          <ThreadDetailsContext usage={props.usage.contextWindow} />
++        ) : null
++      }
+       anchor={props.anchor}
+       handle={props.handle}
+       contentKey={`${order.join()}:${THREAD_DETAILS_ITEMS.filter((item) => visible[item.id])
+@@ -318,10 +323,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+           usage: visible.usage ? (
+             <ThreadDetailsUsage {...props.usage} environmentId={props.environmentId} />
+           ) : null,
+-          context:
+-            visible.context && props.usage.contextWindow ? (
+-              <ThreadDetailsContext usage={props.usage.contextWindow} />
+-            ) : null,
++          context: null,
+           machineLoad: visible.machineLoad ? (
+             <ThreadDetailsMachineLoad environmentId={props.environmentId} />
+           ) : null,
+diff --git a/apps/web/src/components/chat/ThreadDetailsUsage.tsx b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
+index 3fbb8342..1837be20 100644
+--- a/apps/web/src/components/chat/ThreadDetailsUsage.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
+@@ -321,9 +321,10 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
+       showHeading={false}
+       data-thread-details-compact-rows
+     >
+-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
++      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] text-xs">
+         <UsageRow
+-          label={gt({ context: "context window row label" })`Context`}
++          label={gt`Context window`}
++          contextPercent={used}
+           fill={used}
+           tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
+           tick={tick}
+@@ -525,6 +526,7 @@ function LimitRow({
+ /** One label, hairline, and value row; the whole row opens the details tooltip. With `opensUsage` it links to the usage page. */
+ export function UsageRow({
+   label,
++  contextPercent,
+   fill,
+   tone,
+   tick = null,
+@@ -536,6 +538,7 @@ export function UsageRow({
+   opensUsage = false,
+ }: {
+   readonly label: string;
++  readonly contextPercent?: number | null;
+   /** Bar fill from 0 to 100. Null hides the bar. */
+   readonly fill: number | null;
+   readonly tone: UsageTone;
+@@ -556,6 +559,7 @@ export function UsageRow({
+     "aria-describedby": description.length > 0 ? descriptionId : undefined,
+     className: cn(
+       "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
++      contextPercent !== undefined && "h-auto grid-cols-[1fr_auto] gap-y-1.5 py-1.5",
+       opensUsage
+         ? "group cursor-pointer active:bg-black/[0.06] dark:active:bg-white/[0.12]"
+         : "cursor-default",
+@@ -575,8 +579,16 @@ export function UsageRow({
+         <span className="max-w-28 truncate text-muted-foreground group-hover:text-foreground">
+           {label}
+         </span>
++        {contextPercent != null ? (
++          <span className="text-end font-medium tabular-nums">{contextPercent}%</span>
++        ) : null}
+         {fill !== null ? (
+-          <span className="relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline">
++          <span
++            className={cn(
++              "relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline",
++              contextPercent !== undefined && "col-span-full",
++            )}
++          >
+             {fill > 0 ? (
+               <span
+                 className={cn(
+@@ -607,6 +619,7 @@ export function UsageRow({
+             // Text-only rows span the bar column so they never widen the shared value column.
+             "text-end font-medium whitespace-nowrap tabular-nums",
+             fill === null && "col-span-2",
++            contextPercent !== undefined && "col-span-full text-start",
+             tone === "error"
+               ? "text-error-foreground"
+               : tone === "warning"
+diff --git a/apps/web/src/components/chat/threadDetailsItems.test.ts b/apps/web/src/components/chat/threadDetailsItems.test.ts
+index 9e067bfc..714d357d 100644
+--- a/apps/web/src/components/chat/threadDetailsItems.test.ts
++++ b/apps/web/src/components/chat/threadDetailsItems.test.ts
+@@ -19,7 +19,7 @@ describe("thread details items", () => {
+     },
+     {
+       legacy: false,
+-      items: { usage: true, retired: false, gitActions: false },
++      items: { usage: true, context: false, retired: false, gitActions: false },
+       usage: true,
+       context: false,
+       gitActions: false,
+diff --git a/apps/web/src/components/chat/threadDetailsItems.ts b/apps/web/src/components/chat/threadDetailsItems.ts
+index 70a0db7a..ed6341d3 100644
+--- a/apps/web/src/components/chat/threadDetailsItems.ts
++++ b/apps/web/src/components/chat/threadDetailsItems.ts
+@@ -29,7 +29,7 @@ export const THREAD_DETAILS_ITEMS = [
+   { id: "sideChats", label: msg("Side chats"), defaultVisible: true },
+   { id: "tasks", label: msg("Agent tasks"), defaultVisible: false },
+   { id: "usage", label: msg("Usage limits"), defaultVisible: false },
+-  { id: "context", label: msg("Context window"), defaultVisible: false },
++  { id: "context", label: msg("Context window"), defaultVisible: true },
+   {
+     id: "machineLoad",
+     label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
+@@ -46,9 +46,9 @@ type ThreadDetailsItemSettings = Pick<
+   "threadDetailsItems" | "threadDetailsUsageEnabled"
+ >;
+ 
+-// People who turned on the retired Labs toggle keep Usage and Context until they change them here.
++// People who turned on the retired Labs toggle keep Usage until they change them here.
+ function defaultVisible(item: ThreadDetailsItem, settings: ThreadDetailsItemSettings) {
+-  if (item.id === "usage" || item.id === "context") return settings.threadDetailsUsageEnabled;
++  if (item.id === "usage") return settings.threadDetailsUsageEnabled;
+   if (item.id === "repositories") return settings.threadDetailsItems.gitActions ?? true;
+   return item.defaultVisible;
+ }
