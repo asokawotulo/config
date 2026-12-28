@@ -31,7 +31,7 @@ Commit only the task's candidate changes, including new task files, before isola
 
 Read [council](../council/SKILL.md) and use its three-provider numerical review, including attempts to break the change.
 
-For agreed findings: fix, reverify affected behavior, commit the new candidate, refresh evidence, and request fresh Council review. Resolve product ambiguity with the user rather than rewriting acceptance criteria. Keep disagreement and score history. Use Council's existing satisfaction rule, not an invented numerical cutoff. Honor any user-selected run limits; stop with a checkpoint if they are reached.
+If the user set a minimum score, follow Council's stopping rule: once a round meets it, publish that revision unchanged and list the remaining findings in the request. Otherwise, for agreed findings: fix, reverify affected behavior, commit the new candidate, refresh evidence, and request fresh Council review. Resolve product ambiguity with the user rather than rewriting acceptance criteria. Keep disagreement and score history. Without a user-set minimum, use Council's satisfaction rule, not an invented numerical cutoff. Honor any user-selected run limits; stop with a checkpoint if they are reached.
 
 Once verification and Council cover the candidate, read [file-pr](../file-pr/SKILL.md). Publish only that tested/reviewed revision with accessible evidence and the Council table. A change needed during publication returns to verification/review, not a hidden rebase in the publisher. If publication partly fails, preserve successful upload/request references for retry and report the precise remaining blocker.
 

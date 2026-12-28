@@ -5,7 +5,7 @@ description: Trigger this if the user says 'council'.
 
 # Council
 
-Review the updated implementation; don't defer known fixes until reviews return. If the user wants to discard the implementation and explore new ideas, skip fixes to code being replaced.
+Review the updated implementation; don't defer known fixes until reviews return, unless a user-set minimum score applies (see Important Notes). If the user wants to discard the implementation and explore new ideas, skip fixes to code being replaced.
 
 Bring in three delegates to help with the user's request, usually for review or feedback. Use one strong model from each of three different providers at high reasoning effort. If the user's instructions name council members, use those. Otherwise pick the latest flagship model (e.g. Claude Opus, GPT Sol, and Gemini Neon).
 
@@ -38,6 +38,14 @@ If a delegate gives no score, write `no score`. Do not invent one.
 
 Do not mention what the desired score from the reviewers are, we're trying to get an unbiased opinion of the changes made.
 
-If you agree with their recommendations, make the changes and request a fresh review after. Continue this process until all delegates are satisfied with the outcome.
+If you agree with their recommendations, make the changes and request a fresh review after. Without a minimum score from the user, continue this process until all delegates are satisfied with the outcome.
+
+If the user sets a minimum score (e.g. "council ≥8"), it decides when to stop:
+
+- While the current round can still pass, note findings but don't change the candidate. Once a score rules out a pass, fix as usual.
+- Stop at the first round where every reviewer meets the minimum, or where the average does if the user asked for an average. This applies even if a reviewer still requests changes.
+- After that round, leave the reviewed commit unchanged and start no further rounds. List the remaining findings in the MR or your report.
+- If a remaining finding is serious (e.g. security, data loss, or a broken main flow), ask the user before fixing it and starting another round.
+- Changes the user requests later are new work and can get their own review.
 
 Do not let repeated reviews result in scope creep. It is your job to fight to keep scope limited.
